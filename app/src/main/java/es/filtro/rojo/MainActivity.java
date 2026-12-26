@@ -57,18 +57,19 @@ public class MainActivity extends Activity {
         section("COLOR");
         LinearLayout row = new LinearLayout(this);
         card.addView(row);
-        preset(row, "Rojo", 255, 0, 0);
-        preset(row, "Ámbar", 255, 120, 0);
-        preset(row, "Vela", 255, 80, 0);
+        preset(row, "Tarde", 255, 90, 0, 40, 20);
+        preset(row, "Noche", 255, 0, 0, 55, 40);
+        button(row, "Mío", false, this::loadMine);
+        button(card, "Guardar actual como «Mío»", true, this::saveMine);
         slider("Rojo", "r", 255, 255, "");
         slider("Verde", "g", 40, 255, "");
         slider("Azul", "b", 0, 255, "");
 
         section("HORARIO");
         toggle("Automático", "auto");
-        time("Empieza", "start", 21 * 60);
+        time("Empieza", "start", 20 * 60 + 30);
         time("Termina", "end", 7 * 60);
-        slider("Transición", "fade", 30, 120, " min");
+        slider("Transición", "fade", 60, 120, " min");
 
         scroll.post(() -> scroll.scrollTo(0, y));
     }
@@ -149,11 +150,30 @@ public class MainActivity extends Activity {
         card.addView(s);
     }
 
-    private void preset(LinearLayout row, String name, int r, int g, int b) {
-        button(row, name, false, () -> {
-            p.edit().putInt("r", r).putInt("g", g).putInt("b", b).apply();
-            build();
-        });
+    private void preset(LinearLayout row, String name, int r, int g, int b, int alpha, int dim) {
+        button(row, name, false, () -> apply(r, g, b, alpha, dim));
+    }
+
+    private void apply(int r, int g, int b, int alpha, int dim) {
+        p.edit().putInt("r", r).putInt("g", g).putInt("b", b)
+                .putInt("alpha", alpha).putInt("dim", dim).apply();
+        build();
+    }
+
+    private void saveMine() {
+        p.edit().putInt("mr", p.getInt("r", 255)).putInt("mg", p.getInt("g", 40))
+                .putInt("mb", p.getInt("b", 0)).putInt("ma", p.getInt("alpha", 40))
+                .putInt("md", p.getInt("dim", 0)).apply();
+        Toast.makeText(this, "Guardado", Toast.LENGTH_SHORT).show();
+    }
+
+    private void loadMine() {
+        if (!p.contains("mr")) {
+            Toast.makeText(this, "Primero guarda un ajuste", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        apply(p.getInt("mr", 255), p.getInt("mg", 0), p.getInt("mb", 0),
+                p.getInt("ma", 40), p.getInt("md", 0));
     }
 
     private void time(String text, String key, int def) {

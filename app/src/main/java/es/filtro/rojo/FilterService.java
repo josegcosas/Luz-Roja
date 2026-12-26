@@ -32,7 +32,7 @@ public class FilterService extends Service
         NotificationManager n = getSystemService(NotificationManager.class);
         n.createNotificationChannel(new NotificationChannel("f", "Filtro", NotificationManager.IMPORTANCE_MIN));
         startForeground(1, new Notification.Builder(this, "f")
-                .setSmallIcon(android.R.drawable.ic_menu_view)
+                .setSmallIcon(R.drawable.moon)
                 .setContentTitle("Filtro Rojo activo")
                 .setContentIntent(PendingIntent.getActivity(this, 0,
                         new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE))
@@ -75,10 +75,10 @@ public class FilterService extends Service
         if (!p.getBoolean("auto", false)) return 1f;
         Calendar c = Calendar.getInstance();
         int now = c.get(Calendar.HOUR_OF_DAY) * 60 + c.get(Calendar.MINUTE);
-        int start = p.getInt("start", 21 * 60), end = p.getInt("end", 7 * 60);
+        int start = p.getInt("start", 20 * 60 + 30), end = p.getInt("end", 7 * 60);
         int len = (end - start + 1440) % 1440, in = (now - start + 1440) % 1440;
         if (in >= len) return 0f;
-        int fade = p.getInt("fade", 30);
+        int fade = p.getInt("fade", 60);
         return fade == 0 ? 1f : Math.min(1f, (in + 1) / (float) fade);
     }
 

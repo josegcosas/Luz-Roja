@@ -3,7 +3,7 @@
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
   <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
-  <application android:label="Filtro Rojo" android:icon="@android:drawable/ic_menu_view"
+  <application android:label="Filtro Rojo" android:icon="@drawable/icon"
       android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
     <activity android:name=".MainActivity" android:exported="true">
       <intent-filter>
@@ -19,7 +19,7 @@
       <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/></intent-filter>
     </receiver>
     <service android:name=".Tile" android:exported="true" android:label="Filtro Rojo"
-        android:icon="@android:drawable/ic_menu_view"
+        android:icon="@drawable/moon"
         android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
       <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE"/></intent-filter>
     </service>
