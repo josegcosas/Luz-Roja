@@ -1,15 +1,14 @@
 package es.filtro.rojo;
 
-import android.accessibilityservice.AccessibilityService;
+import android.app.*;
 import android.content.*;
 import android.graphics.*;
 import android.os.*;
 import android.util.DisplayMetrics;
 import android.view.*;
-import android.view.accessibility.AccessibilityEvent;
 import java.util.Calendar;
 
-public class FilterService extends AccessibilityService
+public class FilterService extends Service
         implements SharedPreferences.OnSharedPreferenceChangeListener {
     private View view;
     private SharedPreferences p;
@@ -19,7 +18,33 @@ public class FilterService extends AccessibilityService
         @Override public void onReceive(Context c, Intent i) { update(); }
     };
 
-    @Override protected void onServiceConnected() {
+    static void sync(Context c) {
+        boolean on = c.getSharedPreferences("f", MODE_PRIVATE).getBoolean("on", false);
+        if (on && android.provider.Settings.canDrawOverlays(c)) {
+            try { c.startForegroundService(new Intent(c, FilterService.class)); }
+            catch (RuntimeException ignored) { }
+        }
+    }
+
+    @Override public IBinder onBind(Intent i) { return null; }
+
+    @Override public int onStartCommand(Intent i, int flags, int id) {
+        NotificationManager n = getSystemService(NotificationManager.class);
+        n.createNotificationChannel(new NotificationChannel("f", "Filtro", NotificationManager.IMPORTANCE_MIN));
+        startForeground(1, new Notification.Builder(this, "f")
+                .setSmallIcon(android.R.drawable.ic_menu_view)
+                .setContentTitle("Filtro Rojo activo")
+                .setContentIntent(PendingIntent.getActivity(this, 0,
+                        new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE))
+                .build());
+        if (p.getBoolean("on", false)) return START_STICKY;
+        stopSelf();
+        return START_NOT_STICKY;
+    }
+
+    @Override public void onCreate() {
+        super.onCreate();
+        if (!android.provider.Settings.canDrawOverlays(this)) { p = getSharedPreferences("f", MODE_PRIVATE); return; }
         p = getSharedPreferences("f", MODE_PRIVATE);
         p.registerOnSharedPreferenceChangeListener(this);
         IntentFilter f = new IntentFilter(Intent.ACTION_SCREEN_ON);
@@ -32,7 +57,7 @@ public class FilterService extends AccessibilityService
         wm.getDefaultDisplay().getRealMetrics(m);
         int side = (int) (Math.max(m.widthPixels, m.heightPixels) * 1.3f);
         WindowManager.LayoutParams lp = new WindowManager.LayoutParams(side, side,
-                WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
                         | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
                         | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
@@ -40,6 +65,7 @@ public class FilterService extends AccessibilityService
                 PixelFormat.TRANSLUCENT);
         if (Build.VERSION.SDK_INT >= 28) lp.layoutInDisplayCutoutMode =
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+        lp.alpha = .8f; // máximo que Android permite sin bloquear los toques
         wm.addView(view, lp);
         update();
     }
@@ -64,20 +90,18 @@ public class FilterService extends AccessibilityService
         float d = k * p.getInt("dim", 0) / 100f;
         float total = 1 - (1 - a) * (1 - d);
         float s = total > 0 ? a * (1 - d) / total : 0;
-        view.setBackgroundColor(Color.argb((int) (Math.min(total, .85f) * 255),
+        view.setBackgroundColor(Color.argb((int) (Math.min(total / .8f, 1f) * 255),
                 (int) (p.getInt("r", 255) * s), (int) (p.getInt("g", 40) * s),
                 (int) (p.getInt("b", 0) * s)));
         view.setVisibility(total > 0 ? View.VISIBLE : View.GONE);
+        if (!p.getBoolean("on", false)) stopSelf();
         // Solo hay temporizador si el horario está activo
         if (p.getBoolean("on", false) && p.getBoolean("auto", false))
             h.postDelayed(tick, 60_000);
     }
 
     @Override public void onSharedPreferenceChanged(SharedPreferences s, String key) { update(); }
-    @Override public void onAccessibilityEvent(AccessibilityEvent e) { }
-    @Override public void onInterrupt() { }
-
-    @Override public boolean onUnbind(Intent i) {
+    @Override public void onDestroy() {
         h.removeCallbacks(tick);
         if (view != null) {
             unregisterReceiver(screen);
@@ -85,6 +109,5 @@ public class FilterService extends AccessibilityService
             ((WindowManager) getSystemService(WINDOW_SERVICE)).removeView(view);
             view = null;
         }
-        return false;
     }
 }

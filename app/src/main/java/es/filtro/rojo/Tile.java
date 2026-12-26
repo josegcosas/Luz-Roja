@@ -14,6 +14,7 @@ public class Tile extends TileService {
     @Override public void onClick() {
         SharedPreferences p = getSharedPreferences("f", MODE_PRIVATE);
         p.edit().putBoolean("on", !p.getBoolean("on", false)).apply();
+        FilterService.sync(this);
         paint();
     }
 }

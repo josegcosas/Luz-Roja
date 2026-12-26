@@ -26,7 +26,7 @@ public class MainActivity extends Activity {
         getWindow().setNavigationBarColor(BG);
     }
 
-    @Override protected void onResume() { super.onResume(); build(); }
+    @Override protected void onResume() { super.onResume(); build(); FilterService.sync(this); }
 
     private int dp(int v) { return (int) (v * getResources().getDisplayMetrics().density); }
 
@@ -44,8 +44,9 @@ public class MainActivity extends Activity {
 
         if (!hasPermission()) {
             section("PERMISO NECESARIO");
-            button(card, "Activar en Accesibilidad", true,
-                    () -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
+            button(card, "Permitir mostrar sobre otras apps", true,
+                    () -> startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                            android.net.Uri.parse("package:" + getPackageName()))));
         }
 
         section("FILTRO");
@@ -72,11 +73,7 @@ public class MainActivity extends Activity {
         scroll.post(() -> scroll.scrollTo(0, y));
     }
 
-    private boolean hasPermission() {
-        String s = Settings.Secure.getString(getContentResolver(),
-                Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
-        return s != null && s.contains(getPackageName() + "/");
-    }
+    private boolean hasPermission() { return Settings.canDrawOverlays(this); }
 
     private TextView label(String text, int size, int color) {
         TextView t = new TextView(this);
@@ -124,7 +121,10 @@ public class MainActivity extends Activity {
         s.setPadding(0, dp(12), 0, dp(12));
         s.setThumbTintList(ColorStateList.valueOf(ACCENT));
         s.setChecked(p.getBoolean(key, false));
-        s.setOnCheckedChangeListener((v, on) -> p.edit().putBoolean(key, on).apply());
+        s.setOnCheckedChangeListener((v, on) -> {
+            p.edit().putBoolean(key, on).apply();
+            FilterService.sync(this);
+        });
         card.addView(s);
     }
 
